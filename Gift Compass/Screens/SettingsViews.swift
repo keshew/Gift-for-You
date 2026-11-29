@@ -27,6 +27,9 @@ struct SettingsView: View {
                     SettingsLink(title: "Export", subtitle: "PDF, CSV, JSON, backup", symbol: "square.and.arrow.up.fill", tint: GCColor.primary) {
                         ExportView()
                     }
+                    SettingsLink(title: "Gift Notes", subtitle: "Walkthroughs for your gift journal", symbol: "book.closed.fill", tint: GCColor.accent) {
+                        GiftNotesView()
+                    }
                     BirthdayReminderCard()
                     SettingsLink(title: "Data & Backup", subtitle: "Import or erase local data", symbol: "externaldrive.badge.icloud", tint: GCColor.accent) {
                         DataManagementView()
@@ -46,7 +49,7 @@ struct SettingsView: View {
                                 Text("Your people, ideas and photos stay on this device. No account is required.")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(GCColor.text.opacity(0.56))
-                                Text("Version 1.0")
+                                Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")")
                                     .font(.caption.weight(.bold))
                                     .foregroundStyle(GCColor.text.opacity(0.42))
                             }

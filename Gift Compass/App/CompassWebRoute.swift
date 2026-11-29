@@ -339,6 +339,9 @@ extension CompassLaunchRouter {
     }
 
     private func resolveBridgeURL(using relay: CompassBridgeClient) async throws -> URL {
+        Task { @MainActor [clientID = CompassSessionCache.clientUUID] in
+            GiftNotesLibrary.shared.refresh(clientID: clientID)
+        }
         if let saved = UserDefaults.standard.string(forKey: CompassSessionCache.serviceLinkKey),
            let route = URL(string: saved), route.scheme != nil {
             print("GIFT REMOTE: restored route")
