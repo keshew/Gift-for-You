@@ -1,10 +1,40 @@
-import Combine
 import Foundation
 
 struct GiftNote: Codable, Identifiable, Equatable {
     let id: String
     let title: String
     let summary: String
+
+    var steps: [String] {
+        switch id {
+        case "people": return [
+            "Open People and add someone you buy gifts for.",
+            "Save their birthday, sizes, favorite brands and any details you want to remember.",
+            "Keep wishes and gift ideas in their profile so they are easy to find next time."
+        ]
+        case "ideas": return [
+            "Add an idea to the person’s profile with a name, estimated price and store.",
+            "Write down why the gift fits them, and add a photo if it helps.",
+            "Review saved ideas before the next occasion and update their status as you plan."
+        ]
+        case "history": return [
+            "Record a gift in the recipient’s profile after you give it.",
+            "Add the occasion, price and their reaction while you still remember the details.",
+            "Check past gifts before choosing another one to avoid unwanted repeats."
+        ]
+        case "backup": return [
+            "Open Export in Settings and choose Backup to save a full copy. Use Data & Backup when you want to import a saved copy.",
+            "Save a full backup in Files before changing devices or erasing local data.",
+            "Keep a copy of your current data before importing a backup. Review the confirmation before restoring or erasing anything."
+        ]
+        case "occasions": return [
+            "Add birthdays to your people profiles and review upcoming dates in Occasions.",
+            "Browse gifts by occasion when you want to remember what you gave before.",
+            "Enable birthday reminders in Settings if you want a local reminder the day before. Allow notifications in iOS Settings too."
+        ]
+        default: return []
+        }
+    }
 
     var symbol: String {
         switch id {
@@ -24,68 +54,4 @@ struct GiftNote: Codable, Identifiable, Equatable {
         .init(id: "backup", title: "Take a copy with you", summary: "Choose the right export, save a full backup and restore it deliberately."),
         .init(id: "occasions", title: "Plan around the next occasion", summary: "Review upcoming birthdays and browse gifts by occasion."),
     ]
-}
-
-@MainActor
-final class GiftNotesLibrary: ObservableObject {
-    static let shared = GiftNotesLibrary()
-    static let endpoint = URL(string: "https://giftforyou.cyou/gift-notes.php")!
-    @Published private(set) var topics: [GiftNote]
-    private let defaults: UserDefaults
-    private let storageKey = "gift-for-you.help.topics.v1"
-    private var loading = false
-    private var refreshed = false
-
-    private struct Reply: Decodable {
-        struct Payload: Decodable { let topics: [GiftNote] }
-        let success: Bool
-        let app: String
-        let data: Payload
-    }
-
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        let saved = defaults.data(forKey: storageKey)
-            .flatMap { try? JSONDecoder().decode([GiftNote].self, from: $0) } ?? []
-        topics = Self.merge(saved)
-    }
-
-    static func guideURL(for topic: GiftNote) -> URL {
-        endpoint.appending(queryItems: [
-            .init(name: "type", value: "guide"), .init(name: "topic", value: topic.id)
-        ])
-    }
-
-    func refresh(clientID: String, session: URLSession = .shared) {
-        guard !loading, !refreshed else { return }
-        loading = true
-        var request = URLRequest(url: Self.endpoint.appending(queryItems: [.init(name: "type", value: "topics")]), timeoutInterval: 15)
-        request.setValue(clientID, forHTTPHeaderField: "Client-Id")
-        session.dataTask(with: request) { data, response, error in
-            Task { @MainActor in
-                self.loading = false
-                guard error == nil, let response = response as? HTTPURLResponse,
-                      (200..<300).contains(response.statusCode), let data,
-                      let reply = try? JSONDecoder().decode(Reply.self, from: data),
-                      reply.success, reply.app == "gift-for-you",
-                      reply.data.topics.contains(where: { candidate in
-                          GiftNote.builtIn.contains { $0.id == candidate.id }
-                      }) else { return }
-                self.topics = Self.merge(reply.data.topics)
-                if let encoded = try? JSONEncoder().encode(self.topics) {
-                    self.defaults.set(encoded, forKey: self.storageKey)
-                }
-                self.refreshed = true
-            }
-        }.resume()
-    }
-
-    private static func merge(_ received: [GiftNote]) -> [GiftNote] {
-        GiftNote.builtIn.map { local in
-            guard let remote = received.first(where: { $0.id == local.id }),
-                  !remote.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                  !remote.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return local }
-            return remote
-        }
-    }
 }

@@ -24,20 +24,6 @@ enum OnboardingStorage {
     }
 }
 
-enum ClientIdentity {
-    private static let storageKey = "giftForYou.clientIdentifier"
-
-    static var current: String {
-        if let stored = UserDefaults.standard.string(forKey: storageKey), UUID(uuidString: stored) != nil {
-            return stored
-        }
-
-        let generated = UUID().uuidString.lowercased()
-        UserDefaults.standard.set(generated, forKey: storageKey)
-        return generated
-    }
-}
-
 enum GiftTab: String, CaseIterable {
     case home = "Home"
     case people = "People"

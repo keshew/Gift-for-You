@@ -15,13 +15,6 @@ struct ContentView: View {
     @State private var selectedTab: GiftTab = .home
     @State private var onboardingPage = 0
 
-    init(startAtNativeContent: Bool = false) {
-        let initialPhase: AppPhase = startAtNativeContent
-            ? (OnboardingStorage.isCompleted ? .main : .onboarding)
-            : .splash
-        _phase = State(initialValue: initialPhase)
-    }
-
     var body: some View {
         ZStack {
             PremiumBackground()
@@ -51,7 +44,6 @@ struct ContentView: View {
 
     private func boot() {
         guard phase == .splash else { return }
-        _ = ClientIdentity.current
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) {
             withAnimation(.easeInOut(duration: 0.5)) {
                 phase = .loading
